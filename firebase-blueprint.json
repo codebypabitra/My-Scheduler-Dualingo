@@ -1,0 +1,122 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private student profile, attendance goal, and streak progress for the authenticated owner.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "email": { "type": "string", "maxLength": 120 },
+        "studentId": { "type": "string", "maxLength": 32 },
+        "program": { "type": "string", "maxLength": 80 },
+        "semesterLabel": { "type": "string", "maxLength": 40 },
+        "targetAttendance": { "type": "number" },
+        "xp": { "type": "number" },
+        "streakCount": { "type": "number" },
+        "lastActiveDate": { "type": "string", "maxLength": 10 },
+        "seededSample": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "program", "semesterLabel", "targetAttendance", "xp", "streakCount", "lastActiveDate", "seededSample", "createdAt", "updatedAt"]
+    },
+    "Subject": {
+      "title": "Subject",
+      "description": "Academic course tracked for timetable scheduling and attendance calculation.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "instructor": { "type": "string", "maxLength": 60 },
+        "room": { "type": "string", "maxLength": 40 },
+        "colorKey": { "type": "string", "enum": ["emerald", "sky", "amber", "violet", "rose", "teal"] },
+        "attended": { "type": "number" },
+        "missed": { "type": "number" },
+        "cancelled": { "type": "number" },
+        "targetPercent": { "type": "number" },
+        "credits": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "instructor", "room", "colorKey", "attended", "missed", "cancelled", "targetPercent", "credits", "createdAt", "updatedAt"]
+    },
+    "ClassSlot": {
+      "title": "ClassSlot",
+      "description": "Recurring weekly timetable entry linked to a subject.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "subjectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "subjectName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "room": { "type": "string", "maxLength": 40 },
+        "colorKey": { "type": "string", "enum": ["emerald", "sky", "amber", "violet", "rose", "teal"] },
+        "dayOfWeek": { "type": "number" },
+        "startTime": { "type": "string", "minLength": 5, "maxLength": 5, "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" },
+        "endTime": { "type": "string", "minLength": 5, "maxLength": 5, "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" },
+        "sessionType": { "type": "string", "enum": ["lecture", "lab", "tutorial", "seminar"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "subjectId", "subjectName", "room", "colorKey", "dayOfWeek", "startTime", "endTime", "sessionType", "createdAt", "updatedAt"]
+    },
+    "AttendanceLog": {
+      "title": "AttendanceLog",
+      "description": "Per-date attendance record for a scheduled class session.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "subjectId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "classId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "status": { "type": "string", "enum": ["present", "absent", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "subjectId", "classId", "date", "status", "createdAt", "updatedAt"]
+    },
+    "TaskItem": {
+      "title": "TaskItem",
+      "description": "Student assignment, exam, lab report, reading, or personal academic task.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "subjectId": { "type": "string", "maxLength": 128 },
+        "subjectName": { "type": "string", "maxLength": 60 },
+        "kind": { "type": "string", "enum": ["assignment", "exam", "lab", "reading", "task"] },
+        "dueDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "priority": { "type": "string", "enum": ["low", "medium", "high"] },
+        "completed": { "type": "boolean" },
+        "completedAt": { "type": "string", "maxLength": 32 },
+        "xpReward": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "subjectId", "subjectName", "kind", "dueDate", "priority", "completed", "completedAt", "xpReward", "notes", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only student profile containing personal email, semester info, attendance goal, and XP/streak state."
+    },
+    "/users/{userId}/subjects/{subjectId}": {
+      "schema": { "$ref": "#/entities/Subject" },
+      "description": "Owner-scoped academic subjects and cumulative attendance counts."
+    },
+    "/users/{userId}/classes/{classId}": {
+      "schema": { "$ref": "#/entities/ClassSlot" },
+      "description": "Owner-scoped weekly timetable slots referencing a subject."
+    },
+    "/users/{userId}/attendanceLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AttendanceLog" },
+      "description": "Owner-scoped daily attendance marks keyed by date and class slot."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/TaskItem" },
+      "description": "Owner-scoped assignments, exams, and study tasks."
+    }
+  }
+}

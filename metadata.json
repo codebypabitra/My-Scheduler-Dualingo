@@ -1,0 +1,6 @@
+{
+  "name": "MyScheduler",
+  "description": "A playful mobile-first student productivity, timetable, attendance tracker, and academic planner with streaks and smart attendance calculators.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
