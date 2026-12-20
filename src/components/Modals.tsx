@@ -2,13 +2,14 @@ import React, { useEffect, useState } from 'react';
 import {
   ArrowCounterClockwise,
   BookOpen,
+  Buildings,
   CalendarBlank,
   CalendarX,
+  CaretDown,
   Check,
   CheckCircle,
   Clock,
   GraduationCap,
-  IdentificationBadge,
   MapPin,
   NotePencil,
   User,
@@ -18,10 +19,12 @@ import {
   calculateAttendanceStats,
   type ClassSlot,
   type ColorKey,
+  COURSE_OPTIONS,
   DAY_NAMES_SHORT,
   formatReadableDate,
   formatTime12h,
   getTodayKey,
+  SEMESTER_OPTIONS,
   type SessionType,
   type Subject,
   SUBJECT_COLORS,
@@ -33,6 +36,7 @@ import {
 import {
   AppChipSelect,
   AppPickerField,
+  AppSelectField,
   AppStepperField,
   AppTextArea,
   AppTextField,
@@ -92,38 +96,59 @@ interface SubjectSheetProps {
 export function SubjectSheet({ open, initial, defaultTarget, onClose, onSave }: SubjectSheetProps) {
   const [name, setName] = useState('');
   const [instructor, setInstructor] = useState('');
-  const [room, setRoom] = useState('');
   const [colorKey, setColorKey] = useState<ColorKey>('emerald');
   const [targetPercent, setTargetPercent] = useState(defaultTarget);
-  const [credits, setCredits] = useState(3);
+  const [subjectType, setSubjectType] = useState<SessionType>('lecture');
+  const [trackPast, setTrackPast] = useState(false);
+  const [pastHeld, setPastHeld] = useState(0);
+  const [pastAttended, setPastAttended] = useState(0);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (!open) return;
     setName(initial?.name || '');
     setInstructor(initial?.instructor || '');
-    setRoom(initial?.room || '');
     setColorKey(initial?.colorKey || 'emerald');
     setTargetPercent(initial?.targetPercent ?? defaultTarget);
-    setCredits(initial?.credits ?? 3);
+    setSubjectType(initial?.subjectType || 'lecture');
+    setTrackPast(false);
+    setPastHeld(0);
+    setPastAttended(0);
   }, [open, initial, defaultTarget]);
+
+  const safeHeld = Math.max(0, pastHeld);
+  const safePastAttended = Math.min(safeHeld, Math.max(0, pastAttended));
+  const computedPastMissed = Math.max(0, safeHeld - safePastAttended);
+  const pastPreview = calculateAttendanceStats(
+    safePastAttended,
+    computedPastMissed,
+    Number(targetPercent) || defaultTarget
+  );
+
+  const handlePastHeldChange = (next: number) => {
+    const clamped = Math.max(0, next);
+    setPastHeld(clamped);
+    if (pastAttended > clamped) setPastAttended(clamped);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
     setSaving(true);
     try {
+      const attended = initial ? initial.attended : trackPast ? safePastAttended : 0;
+      const missed = initial ? initial.missed : trackPast ? computedPastMissed : 0;
       await onSave({
         id: initial?.id,
         name: name.trim(),
         instructor: instructor.trim(),
-        room: room.trim(),
+        room: initial?.room || '',
         colorKey,
-        attended: initial?.attended ?? 0,
-        missed: initial?.missed ?? 0,
+        attended,
+        missed,
         cancelled: initial?.cancelled ?? 0,
         targetPercent: Number(targetPercent) || defaultTarget,
-        credits: Number(credits) || 0,
+        subjectType,
       });
       onClose();
     } finally {
@@ -136,7 +161,7 @@ export function SubjectSheet({ open, initial, defaultTarget, onClose, onSave }: 
       <form onSubmit={handleSubmit} className="space-y-4">
         <AppTextField
           id="sub-name"
-          label="Subject name"
+          label="Subject / Lab name"
           icon={BookOpen}
           required
           maxLength={60}
@@ -145,48 +170,105 @@ export function SubjectSheet({ open, initial, defaultTarget, onClose, onSave }: 
           placeholder="Data Structures"
         />
 
-        <div className="grid grid-cols-2 gap-2.5">
-          <AppTextField
-            id="sub-room"
-            label="Default room"
-            icon={MapPin}
-            maxLength={40}
-            value={room}
-            onChange={setRoom}
-            placeholder="Hall B-201"
-          />
-          <AppTextField
-            id="sub-inst"
-            label="Instructor"
-            icon={User}
-            maxLength={60}
-            value={instructor}
-            onChange={setInstructor}
-            placeholder="Prof. Mehta"
-          />
-        </div>
+        <AppTextField
+          id="sub-inst"
+          label="Instructor"
+          icon={User}
+          maxLength={60}
+          value={instructor}
+          onChange={setInstructor}
+          placeholder="Prof. Mehta"
+        />
 
-        <div className="grid grid-cols-2 gap-2.5">
-          <AppStepperField
-            id="sub-credits"
-            label="Credits"
-            value={credits}
-            min={0}
-            max={20}
-            onChange={setCredits}
-          />
-          <AppStepperField
-            id="sub-target"
-            label="Goal"
-            value={targetPercent}
-            min={50}
-            max={95}
-            step={5}
-            suffix="%"
-            accent="emerald"
-            onChange={setTargetPercent}
-          />
-        </div>
+        <AppChipSelect
+          label="Subject type"
+          options={SESSION_OPTIONS}
+          value={subjectType}
+          onChange={setSubjectType}
+          columns={4}
+        />
+
+        <AppStepperField
+          id="sub-target"
+          label="Attendance goal"
+          value={targetPercent}
+          min={50}
+          max={95}
+          step={5}
+          suffix="%"
+          accent="emerald"
+          onChange={setTargetPercent}
+        />
+
+        {/* Optional Mid-Semester Starting Counts */}
+        {!initial && (
+          <div className="rounded-2xl border-2 border-[#E5E9F2] dark:border-[#243248] bg-[#F7F9FC] dark:bg-[#0E1624] overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setTrackPast((prev) => !prev)}
+              aria-expanded={trackPast}
+              className="w-full px-3.5 py-3 flex items-center justify-between gap-2 text-left cursor-pointer"
+            >
+              <div className="min-w-0">
+                <p className="font-display text-sm font-bold text-slate-800 dark:text-slate-100 leading-tight">
+                  Classes or labs already held?
+                </p>
+                <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5">
+                  Optional · Add past totals for accurate % from day one
+                </p>
+              </div>
+              <CaretDown
+                weight="bold"
+                className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${
+                  trackPast ? 'rotate-180 text-[#0E9CE6]' : ''
+                }`}
+              />
+            </button>
+
+            {trackPast && (
+              <div className="px-3.5 pb-3.5 pt-2 border-t border-[#E5E9F2] dark:border-[#243248] space-y-3">
+                <div className="grid grid-cols-2 gap-2.5">
+                  <AppStepperField
+                    id="sub-past-held"
+                    label="Done / Held"
+                    value={safeHeld}
+                    min={0}
+                    max={500}
+                    accent="sky"
+                    onChange={handlePastHeldChange}
+                  />
+                  <AppStepperField
+                    id="sub-past-att"
+                    label="Attended"
+                    value={safePastAttended}
+                    min={0}
+                    max={safeHeld}
+                    accent="emerald"
+                    onChange={(v) => setPastAttended(Math.min(safeHeld, Math.max(0, v)))}
+                  />
+                </div>
+                <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white dark:bg-[#161F2E] text-xs tabular-nums">
+                  <span className="font-bold text-slate-500 dark:text-slate-400">
+                    {safePastAttended} attended · {computedPastMissed} missed
+                  </span>
+                  <span
+                    className={`font-display font-bold ${
+                      pastPreview.total === 0
+                        ? 'text-slate-400'
+                        : pastPreview.status === 'danger'
+                          ? 'text-[#DC2626] dark:text-[#FCA5A5]'
+                          : pastPreview.status === 'close'
+                            ? 'text-[#D97706] dark:text-[#FCD34D]'
+                            : 'text-[#127D2C] dark:text-[#5BE07E]'
+                    }`}
+                  >
+                    {pastPreview.total === 0 ? '—' : `${pastPreview.percent}%`}
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         <div className="space-y-1.5">
           <span className="block text-[11.5px] font-extrabold uppercase tracking-wide text-slate-500 dark:text-slate-400 px-0.5">
@@ -238,6 +320,8 @@ export function AdjustAttendanceSheet({
   onClose,
   onSave,
 }: AdjustAttendanceSheetProps) {
+  const [mode, setMode] = useState<'total' | 'exact'>('total');
+  const [totalHeld, setTotalHeld] = useState(0);
   const [attended, setAttended] = useState(0);
   const [missed, setMissed] = useState(0);
   const [cancelled, setCancelled] = useState(0);
@@ -245,20 +329,51 @@ export function AdjustAttendanceSheet({
 
   useEffect(() => {
     if (!open || !subject) return;
+    setMode('total');
     setAttended(subject.attended);
     setMissed(subject.missed);
+    setTotalHeld(subject.attended + subject.missed);
     setCancelled(subject.cancelled);
   }, [open, subject]);
 
   if (!subject) return null;
 
-  const preview = calculateAttendanceStats(attended, missed, subject.targetPercent);
+  const handleModeSwitch = (nextMode: 'total' | 'exact') => {
+    if (nextMode === mode) return;
+    if (nextMode === 'exact') {
+      const safeHeld = Math.max(attended, totalHeld);
+      setMissed(Math.max(0, safeHeld - attended));
+    } else {
+      setTotalHeld(attended + missed);
+    }
+    setMode(nextMode);
+  };
+
+  const handleTotalHeldChange = (next: number) => {
+    const clamped = Math.max(0, next);
+    setTotalHeld(clamped);
+    if (attended > clamped) {
+      setAttended(clamped);
+      setMissed(0);
+    } else {
+      setMissed(clamped - attended);
+    }
+  };
+
+  const handleTotalAttendedChange = (next: number) => {
+    const clamped = Math.min(totalHeld, Math.max(0, next));
+    setAttended(clamped);
+    setMissed(Math.max(0, totalHeld - clamped));
+  };
+
+  const finalMissed = mode === 'total' ? Math.max(0, totalHeld - attended) : missed;
+  const preview = calculateAttendanceStats(attended, finalMissed, subject.targetPercent);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
     try {
-      await onSave(subject.id, attended, missed, cancelled);
+      await onSave(subject.id, attended, finalMissed, cancelled);
       onClose();
     } finally {
       setSaving(false);
@@ -266,60 +381,128 @@ export function AdjustAttendanceSheet({
   };
 
   return (
-    <BottomSheet open={open} title="Adjust counts" onClose={onClose}>
+    <BottomSheet open={open} title="Past & total classes" onClose={onClose}>
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="p-3.5 rounded-2xl bg-[#F4F6FA] dark:bg-[#0E1624] flex items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="font-display font-bold text-sm text-slate-900 dark:text-white truncate">
               {subject.name}
             </p>
-            <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+            <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
+              {attended} attended · {finalMissed} missed{cancelled > 0 ? ` · ${cancelled} off` : ''}
+            </p>
+            <p className="text-[11px] font-bold text-[#0A6DA3] dark:text-[#60C5FA] mt-0.5">
               {preview.summary}
             </p>
           </div>
           <span
             className={`font-display text-2xl font-bold tabular-nums shrink-0 ${
-              preview.status === 'danger'
-                ? 'text-[#DC2626] dark:text-[#FCA5A5]'
-                : preview.status === 'close'
-                  ? 'text-[#D97706] dark:text-[#FCD34D]'
-                  : 'text-[#127D2C] dark:text-[#5BE07E]'
+              preview.total === 0
+                ? 'text-slate-400'
+                : preview.status === 'danger'
+                  ? 'text-[#DC2626] dark:text-[#FCA5A5]'
+                  : preview.status === 'close'
+                    ? 'text-[#D97706] dark:text-[#FCD34D]'
+                    : 'text-[#127D2C] dark:text-[#5BE07E]'
             }`}
           >
             {preview.total === 0 ? '—' : `${preview.percent}%`}
           </span>
         </div>
 
-        <div className="space-y-2.5">
-          <AppStepperField
-            id="adj-att"
-            label="Attended"
-            value={attended}
-            accent="emerald"
-            onChange={setAttended}
-          />
-          <AppStepperField
-            id="adj-mis"
-            label="Missed"
-            value={missed}
-            accent="rose"
-            onChange={setMissed}
-          />
-          <AppStepperField
-            id="adj-can"
-            label="Off / Holiday"
-            value={cancelled}
-            accent="slate"
-            onChange={setCancelled}
-          />
+        {/* Segmented Mode Switcher */}
+        <div className="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-[#EEF2F7] dark:bg-[#0E1624]">
+          <button
+            type="button"
+            onClick={() => handleModeSwitch('total')}
+            className={`min-h-[38px] rounded-xl font-display font-bold text-xs transition-all cursor-pointer ${
+              mode === 'total'
+                ? 'bg-white dark:bg-[#1E2B42] text-slate-900 dark:text-white shadow-sm'
+                : 'text-slate-500 dark:text-slate-400'
+            }`}
+          >
+            Done &amp; Attended
+          </button>
+          <button
+            type="button"
+            onClick={() => handleModeSwitch('exact')}
+            className={`min-h-[38px] rounded-xl font-display font-bold text-xs transition-all cursor-pointer ${
+              mode === 'exact'
+                ? 'bg-white dark:bg-[#1E2B42] text-slate-900 dark:text-white shadow-sm'
+                : 'text-slate-500 dark:text-slate-400'
+            }`}
+          >
+            Exact counts
+          </button>
         </div>
+
+        {mode === 'total' ? (
+          <div className="space-y-3">
+            <p className="text-[11.5px] font-semibold text-slate-500 dark:text-slate-400 px-0.5 leading-snug">
+              Joined mid-semester? Enter total classes or labs already done and how many you attended — missed classes update automatically.
+            </p>
+            <div className="grid grid-cols-2 gap-2.5">
+              <AppStepperField
+                id="adj-held"
+                label="Total done / held"
+                value={totalHeld}
+                min={0}
+                max={1000}
+                accent="sky"
+                onChange={handleTotalHeldChange}
+              />
+              <AppStepperField
+                id="adj-att-total"
+                label="Attended"
+                value={attended}
+                min={0}
+                max={totalHeld}
+                accent="emerald"
+                onChange={handleTotalAttendedChange}
+              />
+            </div>
+            <AppStepperField
+              id="adj-can-total"
+              label="Off / Holiday (optional)"
+              value={cancelled}
+              min={0}
+              max={1000}
+              accent="slate"
+              onChange={setCancelled}
+            />
+          </div>
+        ) : (
+          <div className="space-y-2.5">
+            <AppStepperField
+              id="adj-att"
+              label="Attended"
+              value={attended}
+              accent="emerald"
+              onChange={setAttended}
+            />
+            <AppStepperField
+              id="adj-mis"
+              label="Missed"
+              value={missed}
+              accent="rose"
+              onChange={setMissed}
+            />
+            <AppStepperField
+              id="adj-can"
+              label="Off / Holiday"
+              value={cancelled}
+              accent="slate"
+              onChange={setCancelled}
+            />
+          </div>
+        )}
 
         <button
           type="submit"
           disabled={saving}
           className="btn-3d btn-3d-lg w-full min-h-[52px] rounded-2xl bg-[#18A83B] border-b-[4px] border-[#138A30] text-white font-display font-bold text-base cursor-pointer disabled:opacity-60"
         >
-          {saving ? 'Updating...' : 'Update counts'}
+          {saving ? 'Updating...' : 'Save accurate counts'}
         </button>
       </form>
     </BottomSheet>
@@ -363,8 +546,10 @@ export function ClassSheet({
     setDayOfWeek(initial?.dayOfWeek ?? defaultDay);
     setStartTime(start);
     setEndTime(initial?.endTime || addMinutesToTime(start, 60));
-    setRoom(initial?.room || subjects.find((s) => s.id === firstId)?.room || '');
-    setSessionType(initial?.sessionType || 'lecture');
+    setRoom(initial?.room || '');
+    setSessionType(
+      initial?.sessionType || subjects.find((s) => s.id === firstId)?.subjectType || 'lecture'
+    );
   }, [open, initial, defaultDay, defaultStartTime, subjects]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -377,7 +562,7 @@ export function ClassSheet({
         id: initial?.id,
         subjectId: chosen.id,
         subjectName: chosen.name,
-        room: room.trim() || chosen.room,
+        room: room.trim(),
         colorKey: chosen.colorKey,
         dayOfWeek,
         startTime,
@@ -426,7 +611,9 @@ export function ClassSheet({
                     aria-pressed={active}
                     onClick={() => {
                       setSubjectId(sub.id);
-                      if (!initial) setRoom(sub.room);
+                      if (!initial && sub.subjectType) {
+                        setSessionType(sub.subjectType);
+                      }
                     }}
                     className={`btn-3d min-h-[42px] px-3 rounded-xl font-display font-bold text-xs flex items-center gap-2 cursor-pointer transition-all ${
                       active
@@ -732,37 +919,55 @@ interface ProfileSheetProps {
   profile: UserProfile;
   onClose: () => void;
   onSave: (
-    updates: Pick<UserProfile, 'displayName' | 'studentId' | 'program' | 'semesterLabel' | 'targetAttendance'>
+    updates: Pick<UserProfile, 'displayName' | 'college' | 'program' | 'semesterLabel' | 'targetAttendance'>
   ) => Promise<void>;
 }
 
+const KNOWN_COURSES = new Set<string>(COURSE_OPTIONS.filter((c) => c !== 'Other'));
+
 export function ProfileSheet({ open, profile, onClose, onSave }: ProfileSheetProps) {
+  const resolveCourseSelection = (raw: string) =>
+    KNOWN_COURSES.has(raw) ? raw : raw ? 'Other' : 'B.Tech / B.E.';
+
   const [displayName, setDisplayName] = useState(profile.displayName);
-  const [studentId, setStudentId] = useState(profile.studentId || '');
-  const [program, setProgram] = useState(profile.program);
-  const [semesterLabel, setSemesterLabel] = useState(profile.semesterLabel);
+  const [college, setCollege] = useState(profile.college || '');
+  const [courseChoice, setCourseChoice] = useState(() => resolveCourseSelection(profile.program));
+  const [customCourse, setCustomCourse] = useState(() =>
+    KNOWN_COURSES.has(profile.program) ? '' : profile.program || ''
+  );
+  const [semesterLabel, setSemesterLabel] = useState(profile.semesterLabel || 'Semester 1');
   const [targetAttendance, setTargetAttendance] = useState(profile.targetAttendance);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (!open) return;
     setDisplayName(profile.displayName);
-    setStudentId(profile.studentId || '');
-    setProgram(profile.program);
-    setSemesterLabel(profile.semesterLabel);
+    setCollege(profile.college || '');
+    const choice = resolveCourseSelection(profile.program);
+    setCourseChoice(choice);
+    setCustomCourse(choice === 'Other' ? profile.program || '' : '');
+    setSemesterLabel(profile.semesterLabel || 'Semester 1');
     setTargetAttendance(profile.targetAttendance);
   }, [open, profile]);
+
+  const semesterOptions = SEMESTER_OPTIONS.includes(
+    semesterLabel as (typeof SEMESTER_OPTIONS)[number]
+  )
+    ? SEMESTER_OPTIONS
+    : ([semesterLabel, ...SEMESTER_OPTIONS] as const);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!displayName.trim()) return;
+    const finalCourse =
+      courseChoice === 'Other' ? customCourse.trim() || 'Other' : courseChoice;
     setSaving(true);
     try {
       await onSave({
         displayName: displayName.trim(),
-        studentId: studentId.trim(),
-        program: program.trim(),
-        semesterLabel: semesterLabel.trim(),
+        college: college.trim(),
+        program: finalCourse,
+        semesterLabel: semesterLabel.trim() || 'Semester 1',
         targetAttendance,
       });
       onClose();
@@ -785,36 +990,49 @@ export function ProfileSheet({ open, profile, onClose, onSave }: ProfileSheetPro
           placeholder="Your name"
         />
 
-        <div className="grid grid-cols-2 gap-2.5">
-          <AppTextField
-            id="prof-sid"
-            label="Student ID"
-            icon={IdentificationBadge}
-            maxLength={32}
-            value={studentId}
-            onChange={setStudentId}
-            placeholder="24CS019"
+        <AppTextField
+          id="prof-college"
+          label="College / Institute"
+          icon={Buildings}
+          maxLength={100}
+          value={college}
+          onChange={setCollege}
+          placeholder="e.g. National Institute of Technology"
+        />
+
+        <div className="grid grid-cols-1 gap-3.5">
+          <AppSelectField
+            id="prof-course"
+            label="Course"
+            icon={GraduationCap}
+            value={courseChoice}
+            onChange={setCourseChoice}
+            options={COURSE_OPTIONS}
+            placeholder="Select your course"
           />
-          <AppTextField
+
+          {courseChoice === 'Other' && (
+            <AppTextField
+              id="prof-course-custom"
+              label="Enter course name"
+              icon={GraduationCap}
+              maxLength={80}
+              value={customCourse}
+              onChange={setCustomCourse}
+              placeholder="e.g. Integrated M.Sc Data Science"
+            />
+          )}
+
+          <AppSelectField
             id="prof-sem"
-            label="Term"
+            label="Current semester"
             icon={CalendarBlank}
-            maxLength={40}
             value={semesterLabel}
             onChange={setSemesterLabel}
-            placeholder="Semester 4"
+            options={semesterOptions}
+            placeholder="Select current semester"
           />
         </div>
-
-        <AppTextField
-          id="prof-prog"
-          label="Major / Program"
-          icon={GraduationCap}
-          maxLength={80}
-          value={program}
-          onChange={setProgram}
-          placeholder="Computer Science"
-        />
 
         <div className="space-y-2 pt-1">
           <span className="block text-[11.5px] font-extrabold uppercase tracking-wide text-slate-500 dark:text-slate-400 px-0.5">

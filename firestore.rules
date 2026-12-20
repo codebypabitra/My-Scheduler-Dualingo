@@ -66,7 +66,7 @@ service cloud.firestore {
         'seededSample', 'createdAt', 'updatedAt'
       ])
       && data.keys().hasOnly([
-        'uid', 'displayName', 'email', 'studentId', 'program', 'semesterLabel',
+        'uid', 'displayName', 'email', 'studentId', 'college', 'program', 'semesterLabel',
         'targetAttendance', 'xp', 'streakCount', 'lastActiveDate',
         'seededSample', 'createdAt', 'updatedAt'
       ])
@@ -75,6 +75,7 @@ service cloud.firestore {
       && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60
       && (!('email' in data) || (data.email is string && data.email.size() <= 120))
       && (!('studentId' in data) || (data.studentId is string && data.studentId.size() <= 32))
+      && (!('college' in data) || (data.college is string && data.college.size() <= 100))
       && data.program is string && data.program.size() <= 80
       && data.semesterLabel is string && data.semesterLabel.size() <= 40
       && data.targetAttendance is number && data.targetAttendance >= 50 && data.targetAttendance <= 100
@@ -89,12 +90,12 @@ service cloud.firestore {
     function isValidSubject(data, userId) {
       return data.keys().hasAll([
         'ownerId', 'name', 'instructor', 'room', 'colorKey',
-        'attended', 'missed', 'cancelled', 'targetPercent', 'credits',
+        'attended', 'missed', 'cancelled', 'targetPercent',
         'createdAt', 'updatedAt'
       ])
       && data.keys().hasOnly([
         'ownerId', 'name', 'code', 'instructor', 'room', 'colorKey',
-        'attended', 'missed', 'cancelled', 'targetPercent', 'credits',
+        'attended', 'missed', 'cancelled', 'targetPercent', 'credits', 'subjectType',
         'createdAt', 'updatedAt'
       ])
       && data.ownerId is string && data.ownerId == userId
@@ -108,7 +109,8 @@ service cloud.firestore {
       && data.missed is number && data.missed >= 0 && data.missed <= 1000
       && data.cancelled is number && data.cancelled >= 0 && data.cancelled <= 1000
       && data.targetPercent is number && data.targetPercent >= 50 && data.targetPercent <= 100
-      && data.credits is number && data.credits >= 0 && data.credits <= 20
+      && (!('credits' in data) || (data.credits is number && data.credits >= 0 && data.credits <= 20))
+      && (!('subjectType' in data) || isValidSessionType(data.subjectType))
       && data.createdAt is timestamp
       && data.updatedAt is timestamp;
     }
@@ -205,11 +207,11 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && (
           // Action: update profile settings
-          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'studentId', 'program', 'semesterLabel', 'targetAttendance', 'updatedAt'])
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'studentId', 'college', 'program', 'semesterLabel', 'targetAttendance', 'updatedAt'])
           // Action: update streak / XP / seeded flag
           || incoming().diff(existing()).affectedKeys().hasOnly(['xp', 'streakCount', 'lastActiveDate', 'seededSample', 'updatedAt'])
           // Action: combined profile + stats update
-          || incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'studentId', 'program', 'semesterLabel', 'targetAttendance', 'xp', 'streakCount', 'lastActiveDate', 'seededSample', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'studentId', 'college', 'program', 'semesterLabel', 'targetAttendance', 'xp', 'streakCount', 'lastActiveDate', 'seededSample', 'updatedAt'])
         );
 
       allow delete: if false;
@@ -233,11 +235,11 @@ service cloud.firestore {
           && incoming().updatedAt == request.time
           && (
             // Action: edit subject metadata
-            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'instructor', 'room', 'colorKey', 'targetPercent', 'credits', 'updatedAt'])
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'instructor', 'room', 'colorKey', 'targetPercent', 'subjectType', 'updatedAt'])
             // Action: update attendance counters
             || incoming().diff(existing()).affectedKeys().hasOnly(['attended', 'missed', 'cancelled', 'updatedAt'])
             // Action: full subject edit including counters
-            || incoming().diff(existing()).affectedKeys().hasOnly(['name', 'instructor', 'room', 'colorKey', 'attended', 'missed', 'cancelled', 'targetPercent', 'credits', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['name', 'instructor', 'room', 'colorKey', 'attended', 'missed', 'cancelled', 'targetPercent', 'subjectType', 'updatedAt'])
           );
 
         allow delete: if isVerifiedOwner(userId) && isValidId(subjectId);

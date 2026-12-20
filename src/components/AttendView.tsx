@@ -166,9 +166,8 @@ export function AttendView({
                   </ProgressRing>
 
                   <div className="flex-1 min-w-0">
-                    <p className={`text-[11px] font-extrabold ${theme.text} tabular-nums`}>
-                      Goal {sub.targetPercent}%
-                      {sub.credits > 0 ? ` · ${sub.credits} credits` : ''}
+                    <p className={`text-[11px] font-extrabold ${theme.text} tabular-nums capitalize`}>
+                      {sub.subjectType || 'lecture'} · Goal {sub.targetPercent}%
                     </p>
                     <h3 className="font-display text-[17px] font-bold text-slate-900 dark:text-white leading-tight truncate">
                       {sub.name}
@@ -181,22 +180,36 @@ export function AttendView({
                 </div>
 
                 {/* Smart Skip / Must Attend insight row */}
-                <p
-                  className={`mt-3 text-xs font-extrabold px-3 py-2 rounded-xl flex items-center gap-1.5 ${
-                    stats.status === 'danger'
-                      ? 'bg-[#FFF1F2] dark:bg-[#3B1520] text-[#BE123C] dark:text-[#FDA4AF]'
-                      : stats.status === 'close'
-                        ? 'bg-[#FFFBEB] dark:bg-[#38270B] text-[#B45309] dark:text-[#FCD34D]'
-                        : 'bg-[#ECFDF0] dark:bg-[#10301C] text-[#127D2C] dark:text-[#5BE07E]'
-                  }`}
-                >
-                  {stats.status === 'danger' ? (
-                    <WarningCircle weight="fill" className="w-4 h-4 shrink-0" />
-                  ) : (
-                    <CheckCircle weight="fill" className="w-4 h-4 shrink-0" />
-                  )}
-                  <span>{stats.summary}</span>
-                </p>
+                {stats.total === 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => onAdjustCounts(sub)}
+                    className="mt-3 w-full text-xs font-extrabold px-3 py-2 rounded-xl bg-[#EFF8FF] dark:bg-[#0E2B42] text-[#0A6DA3] dark:text-[#60C5FA] flex items-center justify-between gap-2 hover:bg-sky-100 dark:hover:bg-[#143754] transition-colors cursor-pointer"
+                  >
+                    <span className="flex items-center gap-1.5">
+                      <SlidersHorizontal weight="duotone" className="w-4 h-4 shrink-0" />
+                      Joined mid-sem? Set past classes
+                    </span>
+                    <span className="text-[11px] underline underline-offset-2 shrink-0">Set</span>
+                  </button>
+                ) : (
+                  <p
+                    className={`mt-3 text-xs font-extrabold px-3 py-2 rounded-xl flex items-center gap-1.5 ${
+                      stats.status === 'danger'
+                        ? 'bg-[#FFF1F2] dark:bg-[#3B1520] text-[#BE123C] dark:text-[#FDA4AF]'
+                        : stats.status === 'close'
+                          ? 'bg-[#FFFBEB] dark:bg-[#38270B] text-[#B45309] dark:text-[#FCD34D]'
+                          : 'bg-[#ECFDF0] dark:bg-[#10301C] text-[#127D2C] dark:text-[#5BE07E]'
+                    }`}
+                  >
+                    {stats.status === 'danger' ? (
+                      <WarningCircle weight="fill" className="w-4 h-4 shrink-0" />
+                    ) : (
+                      <CheckCircle weight="fill" className="w-4 h-4 shrink-0" />
+                    )}
+                    <span>{stats.summary}</span>
+                  </p>
+                )}
 
                 {/* Icon-only quick log actions (Present / Absent / Bunk) + manage icons */}
                 <div className="flex items-center justify-between gap-2 mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800">
@@ -243,8 +256,8 @@ export function AttendView({
                     <button
                       type="button"
                       onClick={() => onAdjustCounts(sub)}
-                      aria-label={`Adjust ${sub.name} counts`}
-                      title="Adjust counts"
+                      aria-label={`Set past and total counts for ${sub.name}`}
+                      title="Set past / total classes"
                       className="w-9 h-9 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer"
                     >
                       <SlidersHorizontal weight="duotone" className="w-5 h-5" />

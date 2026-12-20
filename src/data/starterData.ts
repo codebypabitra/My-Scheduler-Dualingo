@@ -27,7 +27,7 @@ export function buildStarterPack(): StarterPack {
       missed: 2,
       cancelled: 1,
       targetPercent: 75,
-      credits: 4,
+      subjectType: 'lecture',
     },
     {
       id: 'sub_calc',
@@ -39,7 +39,7 @@ export function buildStarterPack(): StarterPack {
       missed: 5,
       cancelled: 0,
       targetPercent: 75,
-      credits: 4,
+      subjectType: 'tutorial',
     },
     {
       id: 'sub_dbms',
@@ -51,7 +51,7 @@ export function buildStarterPack(): StarterPack {
       missed: 1,
       cancelled: 0,
       targetPercent: 75,
-      credits: 3,
+      subjectType: 'lab',
     },
     {
       id: 'sub_os',
@@ -63,7 +63,7 @@ export function buildStarterPack(): StarterPack {
       missed: 4,
       cancelled: 1,
       targetPercent: 75,
-      credits: 4,
+      subjectType: 'lecture',
     },
     {
       id: 'sub_ui',
@@ -75,7 +75,7 @@ export function buildStarterPack(): StarterPack {
       missed: 1,
       cancelled: 0,
       targetPercent: 75,
-      credits: 2,
+      subjectType: 'seminar',
     },
   ];
 

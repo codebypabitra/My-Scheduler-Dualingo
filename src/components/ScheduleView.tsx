@@ -246,25 +246,34 @@ export function ScheduleView({
               <div className="relative">
                 {daySlots.map((slot, idx) => {
                   const theme = SUBJECT_COLORS[slot.colorKey];
+                  const isFirst = idx === 0;
                   const isLast = idx === daySlots.length - 1;
                   const durationLabel = formatDuration(slot.startTime, slot.endTime);
 
                   return (
                     <div key={slot.id} className="flex gap-3 items-stretch">
-                      {/* Left Time Spine */}
-                      <div className="w-[54px] shrink-0 flex flex-col items-end pt-3 pr-0.5 tabular-nums">
-                        <span className="font-display text-xs font-bold text-slate-800 dark:text-slate-100 leading-none">
-                          {slot.startTime}
-                        </span>
-                        <span className="text-[10.5px] font-semibold text-slate-400 dark:text-slate-500 mt-1 leading-none">
-                          {slot.endTime}
-                        </span>
-                        {!isLast && (
-                          <div className="w-[2px] flex-1 bg-[#E5E9F2] dark:bg-[#243248] rounded-full mr-3 my-2" />
-                        )}
+                      {/* Continuous Connected Vertical Timeline Bar */}
+                      <div className="w-5 shrink-0 flex flex-col items-center">
+                        <div
+                          aria-hidden="true"
+                          className={`w-[3px] h-[36px] shrink-0 ${
+                            isFirst ? 'bg-transparent' : 'bg-[#CBD5E1] dark:bg-[#2E3F5B]'
+                          }`}
+                        />
+                        <div
+                          className="w-4 h-4 rounded-full border-[3px] bg-white dark:bg-[#0F1724] shrink-0 z-10"
+                          style={{ borderColor: theme.ring }}
+                        />
+                        <div
+                          aria-hidden="true"
+                          className={`w-[3px] flex-1 ${
+                            isLast ? 'bg-transparent' : 'bg-[#CBD5E1] dark:bg-[#2E3F5B]'
+                          }`}
+                        />
                       </div>
 
                       {/* Right Native-Style Schedule Card */}
+                      <div className={`flex-1 min-w-0 ${isLast ? 'pb-0' : 'pb-3'}`}>
                       <article
                         onClick={() => onEditClass(slot)}
                         role="button"
@@ -275,7 +284,7 @@ export function ScheduleView({
                             onEditClass(slot);
                           }
                         }}
-                        className="card-tactile flex-1 min-w-0 mb-3 p-3.5 bg-white dark:bg-[#161F2E] border-l-[5px] hover:bg-[#F8FAFC] dark:hover:bg-[#1B2638] active:scale-[0.985] transition-all cursor-pointer"
+                        className="card-tactile w-full min-w-0 p-3.5 bg-white dark:bg-[#161F2E] border-l-[5px] hover:bg-[#F8FAFC] dark:hover:bg-[#1B2638] active:scale-[0.985] transition-all cursor-pointer"
                         style={{ borderLeftColor: theme.ring }}
                       >
                         <div className="flex items-start justify-between gap-2">
@@ -336,6 +345,7 @@ export function ScheduleView({
                           </div>
                         </div>
                       </article>
+                      </div>
                     </div>
                   );
                 })}

@@ -66,8 +66,8 @@ export async function ensureUserProfile(
       uid,
       displayName: cleanName,
       email: cleanEmail,
-      studentId: '',
-      program: 'Undergraduate',
+      college: '',
+      program: 'B.Tech / B.E.',
       semesterLabel: 'Semester 1',
       targetAttendance: 75,
       xp: 0,
@@ -88,13 +88,13 @@ export async function ensureUserProfile(
 
 export async function saveUserProfile(
   uid: string,
-  updates: Pick<UserProfile, 'displayName' | 'studentId' | 'program' | 'semesterLabel' | 'targetAttendance'>
+  updates: Pick<UserProfile, 'displayName' | 'college' | 'program' | 'semesterLabel' | 'targetAttendance'>
 ): Promise<void> {
   const path = `users/${uid}`;
   try {
     await updateDoc(doc(db, 'users', uid), {
       displayName: clampText(updates.displayName, 60) || 'Student',
-      studentId: clampText(updates.studentId || '', 32),
+      college: clampText(updates.college || '', 100),
       program: clampText(updates.program, 80),
       semesterLabel: clampText(updates.semesterLabel, 40),
       targetAttendance: clampNumber(updates.targetAttendance, 50, 100),
@@ -121,7 +121,7 @@ export async function saveSubjectDoc(
     missed: clampNumber(subject.missed, 0, 1000),
     cancelled: clampNumber(subject.cancelled, 0, 1000),
     targetPercent: clampNumber(subject.targetPercent, 50, 100),
-    credits: clampNumber(subject.credits, 0, 20),
+    subjectType: subject.subjectType || 'lecture',
     updatedAt: serverTimestamp(),
   };
 
@@ -308,7 +308,6 @@ export async function markAttendanceAtomic(
   if (xpDelta > 0) {
     const streak = computeNextStreak(profile);
     batch.update(userRef, {
-      xp: clampNumber(profile.xp + xpDelta, 0, 1000000),
       streakCount: clampNumber(streak.streakCount, 0, 10000),
       lastActiveDate: streak.lastActiveDate,
       updatedAt: serverTimestamp(),
@@ -416,7 +415,6 @@ export async function markDayBulkAtomic(
   if (xpDelta > 0) {
     const streak = computeNextStreak(profile);
     batch.update(doc(db, 'users', uid), {
-      xp: clampNumber(profile.xp + xpDelta, 0, 1000000),
       streakCount: clampNumber(streak.streakCount, 0, 10000),
       lastActiveDate: streak.lastActiveDate,
       updatedAt: serverTimestamp(),
@@ -487,10 +485,9 @@ export async function toggleTaskCompleteAtomic(
 
   let xpDelta = 0;
   if (nextCompleted) {
-    xpDelta = clampNumber(task.xpReward, 5, 100);
+    xpDelta = 1;
     const streak = computeNextStreak(profile);
     batch.update(doc(db, 'users', uid), {
-      xp: clampNumber(profile.xp + xpDelta, 0, 1000000),
       streakCount: clampNumber(streak.streakCount, 0, 10000),
       lastActiveDate: streak.lastActiveDate,
       updatedAt: serverTimestamp(),
@@ -530,7 +527,7 @@ export async function seedStarterPackFirestore(uid: string, profile: UserProfile
       missed: s.missed,
       cancelled: s.cancelled,
       targetPercent: profile.targetAttendance || s.targetPercent,
-      credits: s.credits,
+      subjectType: s.subjectType || 'lecture',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });

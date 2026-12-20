@@ -13,7 +13,6 @@ import {
   PersonSimpleRun,
   Plus,
   Prohibit,
-  Sparkle,
   Sun,
   SunHorizon,
   UserCircle,
@@ -190,10 +189,6 @@ export function TodayView({
               fallbackLabel="F"
             />
             <span>{profile.streakCount}</span>
-          </div>
-          <div className="flex items-center gap-0.5 font-display font-bold text-sm text-[#0E9CE6] pr-1">
-            <Sparkle weight="fill" className="w-4 h-4" />
-            <span>{profile.xp}</span>
           </div>
           <button
             type="button"
@@ -435,18 +430,19 @@ export function TodayView({
                 subject.missed,
                 subject.targetPercent
               );
+              const isFirst = idx === 0;
               const isLast = idx === dayClasses.length - 1;
 
               const nodeColor =
                 log?.status === 'present'
-                  ? 'bg-[#18A83B] border-[#B6EBC3] dark:border-[#1E5631]'
+                  ? 'bg-[#18A83B] border-[#B6EBC3] dark:border-[#1E5631] shadow-[0_0_0_3px_rgba(24,168,59,0.14)]'
                   : bunked
-                    ? 'bg-[#F59E0B] border-[#FDE68A] dark:border-[#5D4110]'
+                    ? 'bg-[#F59E0B] border-[#FDE68A] dark:border-[#5D4110] shadow-[0_0_0_3px_rgba(245,158,11,0.16)]'
                     : log?.status === 'absent'
-                      ? 'bg-[#EF4444] border-[#FECDD3] dark:border-[#692235]'
+                      ? 'bg-[#EF4444] border-[#FECDD3] dark:border-[#692235] shadow-[0_0_0_3px_rgba(239,68,68,0.14)]'
                       : log?.status === 'cancelled'
                         ? 'bg-slate-500 border-slate-300 dark:border-slate-700'
-                        : 'bg-white dark:bg-[#0F1724] border-[#CBD5E1] dark:border-slate-600';
+                        : 'bg-white dark:bg-[#0F1724] border-[#0E9CE6] dark:border-[#38BDF8] shadow-[0_0_0_3px_rgba(14,156,230,0.14)]';
 
               const statusIcon =
                 log?.status === 'present' ? (
@@ -488,24 +484,31 @@ export function TodayView({
 
               return (
                 <div key={slot.id} className="flex gap-3 items-stretch">
-                  {/* Left Vertical Timeline Bar */}
-                  <div className="w-[50px] shrink-0 flex flex-col items-center">
-                    <span className="text-[11px] font-extrabold text-slate-500 dark:text-slate-400 tabular-nums leading-none pt-3.5">
-                      {slot.startTime}
-                    </span>
+                  {/* Continuous Connected Vertical Timeline Bar */}
+                  <div className="w-5 shrink-0 flex flex-col items-center">
                     <div
-                      className={`mt-2 w-3.5 h-3.5 rounded-full border-[3px] shrink-0 z-10 ${nodeColor}`}
+                      aria-hidden="true"
+                      className={`w-[3px] h-[34px] shrink-0 ${
+                        isFirst ? 'bg-transparent' : 'bg-[#CBD5E1] dark:bg-[#2E3F5B]'
+                      }`}
                     />
-                    {!isLast && (
-                      <div className="w-[3px] flex-1 bg-[#E5E9F0] dark:bg-[#243248] rounded-full my-1" />
-                    )}
+                    <div
+                      className={`w-4 h-4 rounded-full border-[3px] shrink-0 z-10 ${nodeColor}`}
+                    />
+                    <div
+                      aria-hidden="true"
+                      className={`w-[3px] flex-1 ${
+                        isLast ? 'bg-transparent' : 'bg-[#CBD5E1] dark:bg-[#2E3F5B]'
+                      }`}
+                    />
                   </div>
 
                   {/* Right Period Card — Zero direct action buttons; tap opens bottom sheet */}
+                  <div className={`flex-1 min-w-0 ${isLast ? 'pb-0' : 'pb-3'}`}>
                   <button
                     type="button"
                     onClick={() => onOpenPeriodSheet(slot, subject)}
-                    className={`card-tactile flex-1 min-w-0 text-left p-3.5 mb-3 bg-white dark:bg-[#161F2E] border-l-[5px] hover:bg-[#F8FAFC] dark:hover:bg-[#1B2638] active:translate-y-[2px] active:border-b-[2px] transition-all cursor-pointer`}
+                    className="card-tactile w-full min-w-0 text-left p-3.5 bg-white dark:bg-[#161F2E] border-l-[5px] hover:bg-[#F8FAFC] dark:hover:bg-[#1B2638] active:translate-y-[2px] active:border-b-[2px] transition-all cursor-pointer"
                     style={{ borderLeftColor: theme.ring }}
                   >
                     <div className="flex items-center justify-between gap-2.5">
@@ -556,6 +559,7 @@ export function TodayView({
                       {statusIcon}
                     </div>
                   </button>
+                  </div>
                 </div>
               );
             })}
@@ -614,7 +618,6 @@ export function TodayView({
                   <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums truncate">
                     {formatReadableDate(task.dueDate)}
                     {task.subjectName ? ` · ${task.subjectName}` : ''}
-                    {` · +${task.xpReward} XP`}
                   </p>
                 </div>
               </button>

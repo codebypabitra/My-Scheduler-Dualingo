@@ -1,4 +1,5 @@
 import {
+  Buildings,
   CalendarBlank,
   CaretLeft,
   CaretRight,
@@ -35,7 +36,16 @@ export function StudentRecordsView({
   onExportData,
   onOpenCalendar,
 }: StudentRecordsViewProps) {
-  const totalCredits = subjects.reduce((acc, s) => acc + (s.credits || 0), 0);
+  const lectureCount = subjects.filter((s) => (s.subjectType || 'lecture') === 'lecture').length;
+  const labCount = subjects.filter((s) => s.subjectType === 'lab').length;
+  const otherTypeCount = Math.max(0, subjects.length - lectureCount - labCount);
+  const typeSummary = [
+    lectureCount > 0 ? `${lectureCount} ${lectureCount === 1 ? 'lecture' : 'lectures'}` : '',
+    labCount > 0 ? `${labCount} ${labCount === 1 ? 'lab' : 'labs'}` : '',
+    otherTypeCount > 0 ? `${otherTypeCount} other` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ') || 'No subjects yet';
   const totalAttended = subjects.reduce((acc, s) => acc + s.attended, 0);
   const totalMissed = subjects.reduce((acc, s) => acc + s.missed, 0);
   const totalCancelled = subjects.reduce((acc, s) => acc + s.cancelled, 0);
@@ -75,9 +85,9 @@ export function StudentRecordsView({
         </button>
       </div>
 
-      {/* Student ID Summary Card */}
-      <section className="card-tactile p-5 bg-[#F7FCFF] dark:bg-[#132638] border-[#CFE8FA] dark:border-[#1E3B56]">
-        <div className="flex items-center gap-3.5">
+      {/* Academic Record Summary Card */}
+      <section className="card-tactile overflow-hidden bg-white dark:bg-[#161F2E]">
+        <div className="p-4 bg-[#F7FCFF] dark:bg-[#132638] flex items-center gap-3.5">
           <div className="w-16 h-16 rounded-2xl bg-white dark:bg-[#1A334A] border-2 border-[#DCEBF7] dark:border-[#2A4C6B] p-1 shrink-0">
             <SafeImage
               src={ASSETS.mascotStudy}
@@ -87,15 +97,35 @@ export function StudentRecordsView({
             />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-extrabold text-[#0A6DA3] dark:text-[#60C5FA] flex items-center gap-1">
-              <GraduationCap weight="duotone" className="w-4 h-4" />
-              {profile.studentId ? `ID: ${profile.studentId}` : 'ID not added'}
-            </p>
             <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white leading-tight truncate">
               {profile.displayName}
             </h2>
-            <p className="text-xs font-bold text-slate-600 dark:text-slate-300 truncate mt-0.5">
-              {profile.program || 'Student'} · {profile.semesterLabel || 'Current Term'}
+            <p className="text-xs font-bold text-[#0A6DA3] dark:text-[#60C5FA] flex items-center gap-1.5 mt-1 truncate">
+              <Buildings weight="duotone" className="w-4 h-4 shrink-0" />
+              <span className="truncate">
+                {profile.college?.trim() || 'Add your college / institute'}
+              </span>
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 divide-x divide-slate-100 dark:divide-slate-800 border-t border-slate-100 dark:border-slate-800">
+          <div className="px-4 py-3 min-w-0">
+            <p className="text-[10.5px] font-extrabold uppercase tracking-wide text-slate-400 flex items-center gap-1">
+              <GraduationCap weight="duotone" className="w-3.5 h-3.5 text-[#0E9CE6]" />
+              Course
+            </p>
+            <p className="font-display text-sm font-bold text-slate-900 dark:text-white truncate mt-0.5">
+              {profile.program || 'Not selected'}
+            </p>
+          </div>
+          <div className="px-4 py-3 min-w-0">
+            <p className="text-[10.5px] font-extrabold uppercase tracking-wide text-slate-400 flex items-center gap-1">
+              <CalendarBlank weight="duotone" className="w-3.5 h-3.5 text-[#18A83B]" />
+              Semester
+            </p>
+            <p className="font-display text-sm font-bold text-slate-900 dark:text-white truncate mt-0.5">
+              {profile.semesterLabel || 'Not selected'}
             </p>
           </div>
         </div>
@@ -113,12 +143,12 @@ export function StudentRecordsView({
           </p>
         </div>
         <div className="card-tactile p-3.5 bg-white dark:bg-[#161F2E]">
-          <p className="text-xs font-bold text-slate-500 dark:text-slate-400">Enrolled credits</p>
+          <p className="text-xs font-bold text-slate-500 dark:text-slate-400">Subjects &amp; labs</p>
           <p className="font-display text-2xl font-bold text-slate-900 dark:text-white mt-0.5">
-            {totalCredits}
+            {subjects.length}
           </p>
-          <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-            {subjects.length} {subjects.length === 1 ? 'subject' : 'subjects'}
+          <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 truncate">
+            {typeSummary}
           </p>
         </div>
         <div className="card-tactile p-3.5 bg-white dark:bg-[#161F2E]">
@@ -174,8 +204,8 @@ export function StudentRecordsView({
                       </p>
                       <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 truncate flex items-center gap-1">
                         <CalendarBlank weight="duotone" className="w-3.5 h-3.5 text-[#0E9CE6] shrink-0" />
-                        <span className="truncate">
-                          {sub.instructor || 'Tap for calendar'} · {sub.credits} cr
+                        <span className="truncate capitalize">
+                          {sub.subjectType || 'lecture'} · {sub.instructor || 'Tap for calendar'}
                         </span>
                       </p>
                     </div>

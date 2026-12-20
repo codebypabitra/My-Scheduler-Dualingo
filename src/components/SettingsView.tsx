@@ -325,10 +325,10 @@ export function SettingsView({
             <Confetti weight="duotone" className="w-5 h-5 text-[#8B5CF6] shrink-0" />
             <div className="min-w-0">
               <p className="text-sm font-bold text-slate-800 dark:text-slate-100 leading-tight">
-                XP celebration pops
+                Celebration pops
               </p>
               <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                Confetti & XP toast on check-ins
+                Confetti &amp; feedback toast on check-ins
               </p>
             </div>
           </div>

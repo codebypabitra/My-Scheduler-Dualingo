@@ -31,6 +31,7 @@ export interface UserProfile {
   uid: string;
   displayName: string;
   email?: string;
+  college?: string;
   studentId?: string;
   program: string;
   semesterLabel: string;
@@ -40,6 +41,37 @@ export interface UserProfile {
   lastActiveDate: string;
   seededSample: boolean;
 }
+
+export const COURSE_OPTIONS = [
+  'B.Tech / B.E.',
+  'B.Sc',
+  'BCA',
+  'B.Com',
+  'BBA',
+  'B.A',
+  'M.Tech / M.E.',
+  'M.Sc',
+  'MCA',
+  'MBA',
+  'Diploma',
+  'High School',
+  'Other',
+] as const;
+
+export const SEMESTER_OPTIONS = [
+  'Semester 1',
+  'Semester 2',
+  'Semester 3',
+  'Semester 4',
+  'Semester 5',
+  'Semester 6',
+  'Semester 7',
+  'Semester 8',
+  'Year 1',
+  'Year 2',
+  'Year 3',
+  'Year 4',
+] as const;
 
 export interface Subject {
   id: string;
@@ -52,7 +84,8 @@ export interface Subject {
   missed: number;
   cancelled: number;
   targetPercent: number;
-  credits: number;
+  subjectType?: SessionType;
+  credits?: number;
 }
 
 export interface ClassSlot {

@@ -168,7 +168,6 @@ export function TasksView({
                       {' · '}
                       <span>{isOverdue ? 'Overdue' : formatReadableDate(task.dueDate)}</span>
                       {task.subjectName ? ` · ${task.subjectName}` : ''}
-                      {` · +${task.xpReward} XP`}
                     </p>
                     {task.notes && !task.completed && (
                       <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">

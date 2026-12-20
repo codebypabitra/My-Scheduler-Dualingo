@@ -90,8 +90,8 @@ function createInitialGuestState(draft?: OnboardingDraft): GuestState {
     profile: {
       uid: 'guest',
       displayName: draft?.displayName || 'Alex',
-      studentId: draft?.studentId || '',
-      program: draft?.program || 'Computer Science',
+      college: draft?.college || '',
+      program: draft?.program || 'B.Tech / B.E.',
       semesterLabel: draft?.semesterLabel || 'Semester 4',
       targetAttendance: draft?.targetAttendance ?? 75,
       xp: 0,
@@ -383,7 +383,7 @@ function MySchedulerApp() {
       profile: {
         ...prev.profile,
         displayName: draft.displayName,
-        studentId: draft.studentId,
+        college: draft.college,
         program: draft.program,
         semesterLabel: draft.semesterLabel,
         targetAttendance: draft.targetAttendance,
@@ -589,21 +589,20 @@ function MySchedulerApp() {
           profile: streak
             ? {
                 ...prev.profile,
-                xp: prev.profile.xp + xpDelta,
                 streakCount: streak.streakCount,
                 lastActiveDate: streak.lastActiveDate,
               }
             : prev.profile,
         };
       });
-      if (xpDelta > 0) triggerXp(`+${xpDelta} XP`);
+      if (newStatus === 'present') triggerXp('Marked Present!');
       else if (newStatus === null) showToast('Mark cleared');
       else showToast('Period updated');
       return;
     }
 
     if (uid) {
-      const xpDelta = await markAttendanceAtomic(
+      await markAttendanceAtomic(
         uid,
         activeProfile,
         subject,
@@ -613,7 +612,7 @@ function MySchedulerApp() {
         existingLog,
         cleanNote
       );
-      if (xpDelta > 0) triggerXp(`+${xpDelta} XP`);
+      if (newStatus === 'present') triggerXp('Marked Present!');
       else if (newStatus === null) showToast('Mark cleared');
       else showToast('Period updated');
     }
@@ -696,7 +695,6 @@ function MySchedulerApp() {
           profile: streak
             ? {
                 ...prev.profile,
-                xp: prev.profile.xp + xpDelta,
                 streakCount: streak.streakCount,
                 lastActiveDate: streak.lastActiveDate,
               }
@@ -768,20 +766,19 @@ function MySchedulerApp() {
           profile: streak
             ? {
                 ...prev.profile,
-                xp: prev.profile.xp + xpDelta,
                 streakCount: streak.streakCount,
                 lastActiveDate: streak.lastActiveDate,
               }
             : prev.profile,
         };
       });
-      if (xpDelta > 0) triggerXp(`+${xpDelta} XP · Done!`);
+      if (nextCompleted) triggerXp('Task completed!');
       return;
     }
 
     if (uid) {
-      const xpDelta = await toggleTaskCompleteAtomic(uid, activeProfile, task);
-      if (xpDelta > 0) triggerXp(`+${xpDelta} XP · Done!`);
+      await toggleTaskCompleteAtomic(uid, activeProfile, task);
+      if (!task.completed) triggerXp('Task completed!');
     }
   };
 
@@ -799,7 +796,7 @@ function MySchedulerApp() {
   const handleSaveProfile = async (
     updates: Pick<
       UserProfile,
-      'displayName' | 'studentId' | 'program' | 'semesterLabel' | 'targetAttendance'
+      'displayName' | 'college' | 'program' | 'semesterLabel' | 'targetAttendance'
     >
   ) => {
     if (isGuest) {
@@ -886,7 +883,7 @@ function MySchedulerApp() {
         <OfflineBanner isOnline={isOnline} />
         <CelebrationOverlay xpToast={xpToast} />
 
-        <main className={`flex-1 overflow-y-auto ${showBottomNav ? 'pb-[86px]' : 'pb-6'}`}>
+        <main className={`flex-1 overflow-y-auto ${showBottomNav ? 'pb-[88px]' : 'pb-6'}`}>
           <div key={tab} className="animate-view-in">
           {tab === 'today' && (
             <TodayView
@@ -1062,7 +1059,7 @@ function MySchedulerApp() {
               onUpdateTarget={(targetAttendance) =>
                 handleSaveProfile({
                   displayName: activeProfile.displayName,
-                  studentId: activeProfile.studentId || '',
+                  college: activeProfile.college || '',
                   program: activeProfile.program,
                   semesterLabel: activeProfile.semesterLabel,
                   targetAttendance,
@@ -1081,9 +1078,9 @@ function MySchedulerApp() {
         {showBottomNav && (
           <nav
             aria-label="Primary navigation"
-            className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[440px] z-40 bg-white/95 dark:bg-[#111926]/95 backdrop-blur-xl shadow-[0_-10px_30px_rgba(15,23,42,0.07)] dark:shadow-[0_-12px_32px_rgba(0,0,0,0.45)] pb-safe"
+            className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[440px] z-40 bg-white/96 dark:bg-[#111926]/96 backdrop-blur-xl shadow-[0_-8px_28px_rgba(15,23,42,0.08)] dark:shadow-[0_-10px_30px_rgba(0,0,0,0.48)] pb-safe"
           >
-            <div className="grid grid-cols-5 h-[68px] items-center px-1.5">
+            <div className="grid grid-cols-5 h-[70px] items-center px-2">
               {navItems.map((item) => {
                 const Icon = item.icon;
                 const active = tab === item.key;
@@ -1093,29 +1090,29 @@ function MySchedulerApp() {
                     type="button"
                     onClick={() => navigateTo(item.key)}
                     aria-current={active ? 'page' : undefined}
-                    className="group min-h-[52px] flex flex-col items-center justify-center gap-1 cursor-pointer select-none active:scale-95 transition-transform duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E9CE6] rounded-2xl"
+                    className="group min-h-[56px] w-full flex flex-col items-center justify-center gap-1 cursor-pointer select-none active:scale-[0.94] transition-transform duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E9CE6] rounded-2xl"
                   >
                     <span className="relative w-14 h-8 flex items-center justify-center">
                       <span
                         aria-hidden="true"
-                        className={`absolute inset-y-0 left-1/2 -translate-x-1/2 rounded-full bg-[#E6F4FE] dark:bg-[#12324D] transition-all duration-200 ease-out ${
+                        className={`absolute inset-0 mx-auto rounded-full bg-[#E6F4FE] dark:bg-[#12324D] transition-all duration-200 ease-out ${
                           active ? 'w-14 opacity-100 scale-100' : 'w-8 opacity-0 scale-90'
                         }`}
                       />
                       <Icon
-                        weight={active ? 'fill' : 'duotone'}
-                        className={`relative z-10 w-[23px] h-[23px] transition-colors duration-150 ${
+                        weight={active ? 'fill' : 'regular'}
+                        className={`relative z-10 w-[22px] h-[22px] transition-colors duration-150 ${
                           active
                             ? 'text-[#0E9CE6] dark:text-[#38BDF8]'
-                            : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-700 dark:group-hover:text-slate-300'
+                            : 'text-slate-500 dark:text-slate-400 group-hover:text-slate-800 dark:group-hover:text-slate-200'
                         }`}
                       />
                     </span>
                     <span
-                      className={`font-display text-[10.5px] leading-none whitespace-nowrap transition-colors duration-150 ${
+                      className={`font-display text-[11px] leading-none tracking-[0.01em] whitespace-nowrap transition-colors duration-150 ${
                         active
                           ? 'font-bold text-[#0A6DA3] dark:text-[#60C5FA]'
-                          : 'font-semibold text-slate-400 dark:text-slate-500'
+                          : 'font-semibold text-slate-500 dark:text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-200'
                       }`}
                     >
                       {item.label}

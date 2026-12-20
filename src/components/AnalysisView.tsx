@@ -1,9 +1,9 @@
 import {
+  BookOpen,
   CaretRight,
   CheckCircle,
   FileText,
   Fire,
-  Sparkle,
   Target,
   WarningCircle,
 } from '@phosphor-icons/react';
@@ -184,11 +184,11 @@ export function AnalysisView({
         </div>
 
         <div className="card-tactile p-3 bg-white dark:bg-[#161F2E] text-center">
-          <Sparkle weight="fill" className="w-6 h-6 mx-auto text-[#0E9CE6] mb-1" />
+          <BookOpen weight="duotone" className="w-6 h-6 mx-auto text-[#0E9CE6] mb-1" />
           <p className="font-display text-xl font-bold text-slate-900 dark:text-white leading-none">
-            {profile.xp}
+            {subjects.length}
           </p>
-          <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 mt-1">Total XP</p>
+          <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 mt-1">Subjects</p>
         </div>
 
         <div className="card-tactile p-3 bg-white dark:bg-[#161F2E] text-center">

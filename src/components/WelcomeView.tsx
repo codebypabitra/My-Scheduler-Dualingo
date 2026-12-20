@@ -3,22 +3,22 @@ import {
   ArrowLeft,
   ArrowRight,
   BellRinging,
+  Buildings,
   CalendarBlank,
   CalendarCheck,
   ChartBar,
   Fire,
   GraduationCap,
-  IdentificationBadge,
   Target,
   User,
 } from '@phosphor-icons/react';
-import { ASSETS } from '../types';
-import { AppTextField } from './FormControls';
+import { ASSETS, COURSE_OPTIONS, SEMESTER_OPTIONS } from '../types';
+import { AppSelectField, AppTextField } from './FormControls';
 import { GoalPicker, GoogleLogo, SafeImage } from './UiPrimitives';
 
 export interface OnboardingDraft {
   displayName: string;
-  studentId: string;
+  college: string;
   program: string;
   semesterLabel: string;
   targetAttendance: number;
@@ -34,16 +34,19 @@ interface WelcomeViewProps {
 export function WelcomeView({ busy, errorMsg, onGoogleSignIn, onGuestStart }: WelcomeViewProps) {
   const [step, setStep] = useState<0 | 1 | 2>(0);
   const [displayName, setDisplayName] = useState('');
-  const [studentId, setStudentId] = useState('');
-  const [program, setProgram] = useState('');
+  const [college, setCollege] = useState('');
+  const [courseChoice, setCourseChoice] = useState('B.Tech / B.E.');
+  const [customCourse, setCustomCourse] = useState('');
   const [semesterLabel, setSemesterLabel] = useState('Semester 1');
   const [targetAttendance, setTargetAttendance] = useState(75);
 
   const handleGuestFinish = () => {
+    const finalCourse =
+      courseChoice === 'Other' ? customCourse.trim() || 'Other' : courseChoice;
     onGuestStart({
       displayName: displayName.trim() || 'Student',
-      studentId: studentId.trim(),
-      program: program.trim() || 'Undergraduate',
+      college: college.trim(),
+      program: finalCourse,
       semesterLabel: semesterLabel.trim() || 'Semester 1',
       targetAttendance,
     });
@@ -170,7 +173,7 @@ export function WelcomeView({ busy, errorMsg, onGoogleSignIn, onGuestStart }: We
                     bg: 'bg-[#F5F3FF] dark:bg-[#271B44]',
                     color: 'text-[#8B5CF6]',
                     title: 'Analysis & Student Records',
-                    desc: 'Track 7-day momentum, subject calendars, and credits.',
+                    desc: 'Track 7-day momentum, lectures, labs, and calendars.',
                   },
                   {
                     icon: BellRinging,
@@ -228,35 +231,46 @@ export function WelcomeView({ busy, errorMsg, onGoogleSignIn, onGuestStart }: We
                   placeholder="e.g. Priya Sharma"
                 />
 
-                <div className="grid grid-cols-2 gap-2.5">
-                  <AppTextField
-                    id="ob-id"
-                    label="Student ID"
-                    icon={IdentificationBadge}
-                    maxLength={32}
-                    value={studentId}
-                    onChange={setStudentId}
-                    placeholder="24CS019"
-                  />
-                  <AppTextField
-                    id="ob-sem"
-                    label="Term"
-                    icon={CalendarBlank}
-                    maxLength={40}
-                    value={semesterLabel}
-                    onChange={setSemesterLabel}
-                    placeholder="Semester 4"
-                  />
-                </div>
-
                 <AppTextField
-                  id="ob-prog"
-                  label="Major / Program"
+                  id="ob-college"
+                  label="College / Institute"
+                  icon={Buildings}
+                  maxLength={100}
+                  value={college}
+                  onChange={setCollege}
+                  placeholder="e.g. National Institute of Technology"
+                />
+
+                <AppSelectField
+                  id="ob-course"
+                  label="Course"
                   icon={GraduationCap}
-                  maxLength={80}
-                  value={program}
-                  onChange={setProgram}
-                  placeholder="Computer Science"
+                  value={courseChoice}
+                  onChange={setCourseChoice}
+                  options={COURSE_OPTIONS}
+                  placeholder="Select your course"
+                />
+
+                {courseChoice === 'Other' && (
+                  <AppTextField
+                    id="ob-course-custom"
+                    label="Enter course name"
+                    icon={GraduationCap}
+                    maxLength={80}
+                    value={customCourse}
+                    onChange={setCustomCourse}
+                    placeholder="e.g. Integrated M.Sc"
+                  />
+                )}
+
+                <AppSelectField
+                  id="ob-sem"
+                  label="Current semester"
+                  icon={CalendarBlank}
+                  value={semesterLabel}
+                  onChange={setSemesterLabel}
+                  options={SEMESTER_OPTIONS}
+                  placeholder="Select current semester"
                 />
 
                 <div className="card-tactile p-3.5 space-y-2">
