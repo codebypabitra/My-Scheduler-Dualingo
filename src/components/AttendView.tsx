@@ -54,8 +54,9 @@ export function AttendView({
   ).length;
 
   return (
-    <div className="px-4 pt-3 pb-6 space-y-4">
-      <div className="flex items-center justify-between gap-2">
+    <div className="pb-6">
+      {/* Realistic Sticky Elevated Top App Bar */}
+      <header className="sticky top-0 z-30 px-4 pt-3 pb-3 bg-white/95 dark:bg-[#0F1724]/95 backdrop-blur-xl shadow-[0_1px_0_rgba(15,23,42,0.06)] dark:shadow-[0_1px_0_rgba(255,255,255,0.06)] flex items-center justify-between gap-2">
         <div>
           <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white leading-tight">
             Attendance
@@ -67,12 +68,14 @@ export function AttendView({
         <button
           type="button"
           onClick={onAddSubject}
-          className="btn-3d min-h-[44px] px-4 rounded-2xl bg-[#18A83B] border-b-[4px] border-[#138A30] text-white font-display font-bold text-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          className="btn-3d min-h-[42px] px-4 rounded-2xl bg-[#18A83B] border-b-[4px] border-[#138A30] text-white font-display font-bold text-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-[0_4px_12px_rgba(24,168,59,0.2)]"
         >
           <Plus weight="bold" className="w-4 h-4" />
           Subject
         </button>
-      </div>
+      </header>
+
+      <div className="px-4 pt-4 space-y-4">
 
       {/* Overall Summary Card */}
       <section className="card-tactile p-4 bg-white dark:bg-[#161F2E]">
@@ -287,6 +290,7 @@ export function AttendView({
           })}
         </div>
       )}
+      </div>
     </div>
   );
 }

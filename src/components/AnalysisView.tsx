@@ -115,8 +115,9 @@ export function AnalysisView({
   ) / 10;
 
   return (
-    <div className="px-4 pt-3 pb-6 space-y-4">
-      <div className="flex items-center justify-between gap-2">
+    <div className="pb-6">
+      {/* Realistic Sticky Elevated Top App Bar */}
+      <header className="sticky top-0 z-30 px-4 pt-3 pb-3 bg-white/95 dark:bg-[#0F1724]/95 backdrop-blur-xl shadow-[0_1px_0_rgba(15,23,42,0.06)] dark:shadow-[0_1px_0_rgba(255,255,255,0.06)] flex items-center justify-between gap-2">
         <div>
           <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white leading-tight">
             Analysis
@@ -133,7 +134,9 @@ export function AnalysisView({
           <FileText weight="duotone" className="w-4 h-4" />
           Records
         </button>
-      </div>
+      </header>
+
+      <div className="px-4 pt-4 space-y-4">
 
       {/* Hero Overall Attendance & Readiness Card */}
       <section className="card-tactile p-4 bg-white dark:bg-[#161F2E]">
@@ -373,12 +376,13 @@ export function AnalysisView({
               Student Records
             </h3>
             <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 truncate">
-              Credits, semester transcript & attendance ledger
+              Lectures, labs, semester summary &amp; attendance ledger
             </p>
           </div>
         </div>
         <CaretRight weight="bold" className="w-5 h-5 text-slate-400 shrink-0" />
       </button>
+      </div>
     </div>
   );
 }

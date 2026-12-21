@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   BellRinging,
   CalendarBlank,
   CalendarX,
   CaretRight,
+  Check,
   CheckCircle,
   Clock,
   CloudSun,
@@ -15,7 +16,6 @@ import {
   Prohibit,
   Sun,
   SunHorizon,
-  UserCircle,
   WarningCircle,
   X,
   XCircle,
@@ -105,6 +105,9 @@ export function TodayView({
   );
 
   const [currentHour, setCurrentHour] = useState(() => new Date().getHours());
+  const [completingIds, setCompletingIds] = useState<Set<string>>(() => new Set());
+  const [collapsingIds, setCollapsingIds] = useState<Set<string>>(() => new Set());
+  const taskTimers = useRef<Map<string, number[]>>(new Map());
 
   useEffect(() => {
     const syncHour = () => setCurrentHour(new Date().getHours());
@@ -116,12 +119,66 @@ export function TodayView({
     };
   }, []);
 
+  useEffect(() => {
+    const timersMap = taskTimers.current;
+    return () => {
+      timersMap.forEach((ids) => ids.forEach((id) => window.clearTimeout(id)));
+      timersMap.clear();
+    };
+  }, []);
+
+  const handleAnimatedToggle = (task: TaskItem) => {
+    const existing = taskTimers.current.get(task.id);
+    if (existing) {
+      existing.forEach((id) => window.clearTimeout(id));
+      taskTimers.current.delete(task.id);
+      setCompletingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(task.id);
+        return next;
+      });
+      setCollapsingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(task.id);
+        return next;
+      });
+      return;
+    }
+
+    setCompletingIds((prev) => new Set(prev).add(task.id));
+    const tCollapse = window.setTimeout(() => {
+      setCollapsingIds((prev) => new Set(prev).add(task.id));
+    }, 320);
+    const tCommit = window.setTimeout(() => {
+      taskTimers.current.delete(task.id);
+      onToggleTask(task);
+      setCompletingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(task.id);
+        return next;
+      });
+      setCollapsingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(task.id);
+        return next;
+      });
+    }, 600);
+    taskTimers.current.set(task.id, [tCollapse, tCommit]);
+  };
+
   const upcomingTasks = tasks
     .filter((t) => !t.completed)
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
     .slice(0, 3);
 
   const firstName = profile.displayName.trim().split(/\s+/)[0] || 'Friend';
+  const avatarInitials = profile.displayName
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() || '')
+    .join('') || 'S';
 
   const greeting =
     currentHour >= 5 && currentHour < 12
@@ -168,24 +225,27 @@ export function TodayView({
   const GreetingIcon = greeting.Icon;
 
   return (
-    <div className="px-4 pt-3 pb-6 space-y-5">
-      {/* Compact Gamified Top Bar */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="w-8 h-8 rounded-xl bg-[#18A83B] border-b-[3px] border-[#138A30] flex items-center justify-center text-white font-display font-bold text-sm shrink-0">
+    <div className="pb-6">
+      {/* Realistic Sticky Elevated Mobile App Bar */}
+      <div className="sticky top-0 z-30 px-4 pt-3 pb-2.5 bg-white/95 dark:bg-[#0F1724]/95 backdrop-blur-xl shadow-[0_1px_0_rgba(15,23,42,0.06)] dark:shadow-[0_1px_0_rgba(255,255,255,0.06)] flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#22C55E] to-[#15803D] border-b-[3px] border-[#116E32] shadow-[0_4px_10px_rgba(24,168,59,0.22)] flex items-center justify-center text-white font-display font-bold text-[15px] shrink-0">
             M
           </div>
-          <span className="font-display text-lg font-bold text-slate-900 dark:text-white truncate">
+          <span className="font-display text-[19px] font-bold tracking-tight text-slate-900 dark:text-white truncate">
             MyScheduler
           </span>
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0 tabular-nums">
-          <div className="flex items-center gap-0.5 font-display font-bold text-sm text-[#EA580C] dark:text-[#FB923C] pr-1">
+          <div
+            aria-label={`${profile.streakCount} day streak`}
+            className="h-9 px-2.5 rounded-full bg-[#FFF7ED] dark:bg-[#3A220D] flex items-center gap-1 font-display font-bold text-[13px] text-[#C2410C] dark:text-[#FDBA74]"
+          >
             <SafeImage
               src={ASSETS.streakFlame}
               alt="Streak"
-              className="w-5 h-5 object-contain mix-blend-multiply dark:mix-blend-normal dark:rounded-full"
+              className="w-4 h-4 object-contain mix-blend-multiply dark:mix-blend-normal dark:rounded-full"
               fallbackLabel="F"
             />
             <span>{profile.streakCount}</span>
@@ -194,7 +254,7 @@ export function TodayView({
             type="button"
             onClick={() => onJumpToTab('settings')}
             aria-label="Open settings"
-            className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            className="w-9 h-9 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition-all cursor-pointer"
           >
             <GearSix weight="duotone" className="w-5 h-5" />
           </button>
@@ -202,12 +262,14 @@ export function TodayView({
             type="button"
             onClick={() => onJumpToTab('profile')}
             aria-label="Open profile and records"
-            className="w-9 h-9 rounded-xl bg-[#EFF8FF] dark:bg-[#0E2B42] text-[#0E9CE6] flex items-center justify-center cursor-pointer"
+            className="w-9 h-9 rounded-full bg-gradient-to-br from-[#0E9CE6] to-[#0284C7] text-white font-display font-bold text-xs shadow-sm flex items-center justify-center active:scale-95 transition-transform cursor-pointer ring-2 ring-[#E0F2FE] dark:ring-[#12324D]"
           >
-            <UserCircle weight="duotone" className="w-5 h-5" />
+            {avatarInitials}
           </button>
         </div>
       </div>
+
+      <div className="px-4 pt-4 space-y-5">
 
       {/* Clean Time-of-Day Greeting Header */}
       <header className="flex items-center justify-between gap-4 pt-1 pb-0.5">
@@ -602,29 +664,71 @@ export function TodayView({
             </button>
           </div>
         ) : (
-          <div className="space-y-2.5">
-            {upcomingTasks.map((task) => (
-              <button
-                key={task.id}
-                type="button"
-                onClick={() => onToggleTask(task)}
-                className="card-tactile w-full p-3.5 bg-white dark:bg-[#161F2E] flex items-center gap-3 text-left active:scale-[0.99] transition-transform cursor-pointer"
-              >
-                <span className="w-7 h-7 rounded-lg border-2 border-[#CBD5E1] dark:border-slate-600 bg-[#F8FAFC] dark:bg-[#0E1624] flex items-center justify-center shrink-0 hover:border-[#18A83B]" />
-                <div className="min-w-0 flex-1">
-                  <p className="font-display font-bold text-[15px] text-slate-900 dark:text-white truncate leading-tight">
-                    {task.title}
-                  </p>
-                  <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums truncate">
-                    {formatReadableDate(task.dueDate)}
-                    {task.subjectName ? ` · ${task.subjectName}` : ''}
-                  </p>
+          <div>
+            {upcomingTasks.map((task) => {
+              const isCompleting = completingIds.has(task.id);
+              const isCollapsing = collapsingIds.has(task.id);
+              return (
+                <div
+                  key={task.id}
+                  className={`grid transition-all duration-300 ease-out ${
+                    isCollapsing
+                      ? 'grid-rows-[0fr] opacity-0 mb-0'
+                      : 'grid-rows-[1fr] opacity-100 mb-2.5'
+                  }`}
+                >
+                  <div className="overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => handleAnimatedToggle(task)}
+                      className={`card-tactile w-full p-3.5 flex items-center gap-3 text-left transition-all duration-300 cursor-pointer ${
+                        isCompleting
+                          ? 'bg-[#ECFDF0] dark:bg-[#10301C] border-[#B6EBC3] dark:border-[#1E5631]'
+                          : 'bg-white dark:bg-[#161F2E] active:scale-[0.99]'
+                      } ${isCollapsing ? 'translate-x-5 scale-[0.97]' : 'translate-x-0 scale-100'}`}
+                    >
+                      <span className="relative w-7 h-7 shrink-0 flex items-center justify-center">
+                        {isCompleting && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute inset-0 rounded-lg bg-[#18A83B]/40 animate-check-ring"
+                          />
+                        )}
+                        <span
+                          className={`relative w-7 h-7 rounded-lg flex items-center justify-center transition-colors duration-200 ${
+                            isCompleting
+                              ? 'bg-[#18A83B] text-white border-2 border-[#18A83B] animate-check-pop'
+                              : 'border-2 border-[#CBD5E1] dark:border-slate-600 bg-[#F8FAFC] dark:bg-[#0E1624] text-transparent hover:border-[#18A83B]'
+                          }`}
+                        >
+                          <Check weight="bold" className="w-4 h-4" />
+                        </span>
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p
+                          className={`font-display font-bold text-[15px] truncate leading-tight transition-colors duration-200 ${
+                            isCompleting
+                              ? 'line-through text-[#127D2C] dark:text-[#5BE07E]'
+                              : 'text-slate-900 dark:text-white'
+                          }`}
+                        >
+                          {task.title}
+                        </p>
+                        <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums truncate">
+                          {isCompleting
+                            ? 'Done! Great job'
+                            : `${formatReadableDate(task.dueDate)}${task.subjectName ? ` · ${task.subjectName}` : ''}`}
+                        </p>
+                      </div>
+                    </button>
+                  </div>
                 </div>
-              </button>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>
+      </div>
     </div>
   );
 }
